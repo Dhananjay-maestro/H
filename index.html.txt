@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Happy Birthday Princee</title>
+  <link href="https://fonts.googleapis.com/css2?family=Merienda:wght@700&family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1:#fff0f8;
+      --bg2:#e8f7ff;
+      --accent:#ff2d7a;
+      --accent-2:#ff83c7;
+      --muted:#5a5a5a;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Poppins,system-ui,Arial;background:linear-gradient(135deg,var(--bg1),var(--bg2));}
+
+    .stage{
+      height:100vh; width:100vw; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden;
+    }
+
+    /* soft glowing circles in background */
+    .glow{position:absolute; border-radius:50%; filter:blur(80px); opacity:0.28}
+    .glow.g1{width:420px;height:420px; background:radial-gradient(circle at 30% 30%, #ffd7ef, transparent 40%); left:-80px; top:-60px}
+    .glow.g2{width:520px;height:520px; background:radial-gradient(circle at 70% 70%, #d8f3ff, transparent 40%); right:-120px; bottom:-100px}
+
+    /* main card */
+    .card{
+      width:min(920px,94%);
+      max-width:1100px;
+      height:min(680px,86vh);
+      background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.85));
+      border-radius:28px; box-shadow:0 30px 80px rgba(20,20,50,0.12); display:flex; gap:24px; padding:28px; align-items:center; justify-content:center; position:relative; overflow:visible;
+    }
+
+    /* left artwork */
+    .left{
+      flex:1 1 46%; display:flex; align-items:center; justify-content:center; position:relative; padding:18px;
+    }
+    .balloon-bunch{width:320px; height:420px; position:relative}
+    .balloon{position:absolute; width:120px; transform-origin:center bottom; will-change:transform;}
+    .b1{left:8%; bottom:6%; animation:rise 6s ease-in-out infinite}
+    .b2{left:40%; bottom:14%; width:140px; animation:rise 5.2s ease-in-out infinite}
+    .b3{right:6%; bottom:10%; width:110px; animation:rise 6.6s ease-in-out infinite}
+    @keyframes rise{0%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-22px) rotate(6deg)}100%{transform:translateY(0) rotate(-6deg)}}
+
+    /* right content */
+    .right{flex:1 1 54%; padding:16px; display:flex; flex-direction:column; align-items:flex-start; justify-content:center}
+    .badge{font-family:Merienda, cursive; color:var(--accent); background:linear-gradient(90deg, rgba(255,45,122,0.08), rgba(255,131,199,0.06)); padding:8px 14px; border-radius:18px; font-size:1rem}
+    h1{margin:18px 0 8px; font-family:Merienda, cursive; font-size:3.1rem; color:var(--accent-2); line-height:1;}
+    .subtitle{font-size:1.05rem; color:var(--muted); margin-bottom:20px}
+
+    .action-row{display:flex; gap:12px; align-items:center}
+    .btn{background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:white; padding:12px 18px; border-radius:12px; border:0; font-weight:600; cursor:pointer; box-shadow:0 12px 30px rgba(255,45,122,0.12)}
+    .btn.secondary{background:transparent; color:var(--accent-2); border:1px solid rgba(255,131,199,0.12); box-shadow:none}
+
+    /* confetti canvas overlay */
+    #confettiCanvas{position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none}
+
+    /* sparkle dots */
+    .sparkle{position:absolute; width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,0.9); box-shadow:0 0 18px rgba(255,255,255,0.9); opacity:0.9; will-change:transform,opacity}
+
+    @media (max-width:880px){
+      .card{flex-direction:column; height:auto; padding:20px}
+      h1{font-size:2.2rem}
+      .left{order:2}
+      .right{order:1; align-items:center; text-align:center}
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="glow g1"></div>
+    <div class="glow g2"></div>
+
+    <div class="card" role="main">
+
+      <canvas id="confettiCanvas"></canvas>
+
+      <div class="left">
+        <div class="balloon-bunch">
+          <img class="balloon b1" src="https://pngimg.com/uploads/balloon/balloon_PNG4964.png" alt="balloon" />
+          <img class="balloon b2" src="https://pngimg.com/uploads/balloon/balloon_PNG4960.png" alt="balloon" />
+          <img class="balloon b3" src="https://pngimg.com/uploads/balloon/balloon_PNG4958.png" alt="balloon" />
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="badge">For Princee</div>
+        <h1>Happy Birthday <span style="color:var(--accent)">Princee</span> 🎀</h1>
+        <div class="subtitle">May your day sparkle with smiles, hugs and sweet surprises ✨</div>
+
+        <div class="action-row">
+          <button class="btn" id="confettiBtn">Celebrate 🎉</button>
+          <button class="btn secondary" id="photoBtn">Add Photo</button>
+        </div>
+      </div>
+
+      <div id="sparkles"></div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('confettiCanvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, confetti = [], animationId;
+
+    function resizeCanvas(){ W = canvas.width = canvas.offsetWidth; H = canvas.height = canvas.offsetHeight }
+    window.addEventListener('resize', resizeCanvas); resizeCanvas();
+
+    function random(min,max){return Math.random()*(max-min)+min}
+
+    function spawnConfetti(){
+      for(let i=0;i<120;i++){
+        confetti.push({
+          x: random(0,W),
+          y: random(-H,0),
+          r: random(6,12),
+          d: random(10,30),
+          color: ['#ff2d7a','#fff176','#8bc34a','#00bcd4','#ff8bcf'][Math.floor(random(0,5))],
+          tilt: random(-10,10),
+          tiltSpeed: random(0.05,0.12),
+          vx: random(-1.5,1.5),
+          vy: random(2,6)
+        })
+      }
+      if(!animationId) animate();
+    }
+
+    function draw(){
+      ctx.clearRect(0,0,W,H);
+      for(let p of confetti){
+        p.x += p.vx; p.y += p.vy; p.tilt += p.tiltSpeed;
+        ctx.save(); ctx.fillStyle = p.color;
+        ctx.translate(p.x,p.y); ctx.rotate(p.tilt*Math.PI/180);
+        ctx.fillRect(-p.r/2, -p.r/2, p.r, p.r*0.6);
+        ctx.restore();
+      }
+      confetti = confetti.filter(p=>p.y < H+30);
+      if(confetti.length===0){ cancelAnimationFrame(animationId); animationId=null; ctx.clearRect(0,0,W,H) }
+    }
+
+    function animate(){ animationId = requestAnimationFrame(animate); draw(); }
+
+    document.getElementById('confettiBtn').addEventListener('click', ()=>{ spawnConfetti(); createSparkles(18) });
+
+    const sparklesEl = document.getElementById('sparkles');
+    function createSparkles(n){
+      for(let i=0;i<n;i++){
+        const s=document.createElement('div'); s.className='sparkle';
+        s.style.left=(10+Math.random()*80)+'%'; s.style.top=(10+Math.random()*80)+'%';
+        sparklesEl.appendChild(s);
+        const life=800+Math.random()*900;
+        s.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.2)'}],{duration:life});
+        setTimeout(()=>s.remove(), life);
+      }
+    }
+
+    document.getElementById('photoBtn').addEventListener('click',()=>{
+      alert('Princee ka photo add karna hai? Bhejo, main frame me fit karke final bana dunga 💖');
+    });
+  </script>
+</body>
+</html>
